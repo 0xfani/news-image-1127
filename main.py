@@ -21,9 +21,15 @@ def output_dir():
 
 def check(path):
     with open(path, "rb") as handle:
-        magic = handle.read(8)
-    if magic != b"\x89PNG\r\n\x1a\n":
+        data = handle.read(33)
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise SystemExit("entry.png is not a PNG file")
+    if data[12:16] != b"IHDR":
+        raise SystemExit("entry.png has no IHDR chunk where one belongs")
+    width = int.from_bytes(data[16:20], "big")
+    height = int.from_bytes(data[20:24], "big")
+    if (width, height) != (1024, 1024):
+        raise SystemExit("entry.png is %dx%d, not 1024x1024" % (width, height))
     size = os.path.getsize(path)
     if size > LIMIT:
         raise SystemExit("entry.png is %d bytes, over the 1 MiB limit" % size)
